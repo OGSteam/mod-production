@@ -14,7 +14,22 @@ if (!defined('IN_SPYOGAME')) die("Hacking attempt");
 
 require_once("views/page_header.php");
 $start = 101;
-$nb_planete_reel = find_nb_planete_user($user_data["user_id"]);
+$player_id = (int)$user_data['player_id'];
+$user_empire = player_get_empire($player_id);
+$owned_buildings = array_filter(
+	$user_empire['building'],
+	static fn(array $object): bool => ($object['type'] ?? null) === 'planet'
+);
+$planet_object_ids = array_keys($owned_buildings);
+$planet_id_by_slot = [];
+$user_building = [];
+foreach ($planet_object_ids as $offset => $object_id) {
+	$slot = $start + $offset;
+	$planet_id_by_slot[$slot] = (int)$object_id;
+	$user_building[$slot] = $owned_buildings[$object_id];
+	$user_building[$slot]['planet_name'] = $owned_buildings[$object_id]['name'];
+}
+$nb_planete_reel = count($planet_object_ids);
 $nb_planet = $start + $nb_planete_reel - 1;
 $filename = "mod/production/version.txt";
 if (file_exists($filename)) $file = file($filename);
@@ -43,19 +58,25 @@ if (isset($_POST['s_save']) || isset($_POST['techno_energie'])) {
 			if ($_POST['planete' . $i] == 1) {
 				if (isset($_POST['SS' . $i]) && isset($_POST['M' . $i]) && isset($_POST['C' . $i]) && isset($_POST['D' . $i]) && isset($_POST['SoP' . $i]) && isset($_POST['FR' . $i]) && isset($_POST['FO' . $i])) {
 					if (is_numeric($_POST['SS' . $i]) && is_numeric($_POST['M' . $i]) && is_numeric($_POST['C' . $i]) && is_numeric($_POST['D' . $i]) && is_numeric($_POST['SoP' . $i]) && is_numeric($_POST['FR' . $i]) && is_numeric($_POST['FO' . $i])) {
-						$request = "UPDATE " . TABLE_USER_BUILDING . " SET Sat = " . $_POST['SS' . $i];
+						$object_id = $planet_id_by_slot[$i];
+						$request = "UPDATE " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building"
+							. " INNER JOIN " . TABLE_USER_BUILDING . " object ON object.`id` = building.`astro_object_id`"
+							. " SET building.`Sat` = " . (int)$_POST['SS' . $i];
 						$request .= ", M = " . $_POST['M' . $i] . ", C = " . $_POST['C' . $i] . ", D = " . $_POST['D' . $i];
 						$request .= ", CES = " . $_POST['SoP' . $i] . ", CEF = " . $_POST['FR' . $i] . ", `FOR` = " . $_POST['FO' . $i];
-						$request .= " WHERE user_id = " . $user_data["user_id"] . " AND planet_id = " . $i;
+						$request .= " WHERE object.`player_id` = " . $player_id . " AND object.`id` = " . $object_id;
 						$db->sql_query($request);
 					}
 				}
 				if (isset($_POST['rap_SS' . $i]) && isset($_POST['rap_M' . $i]) && isset($_POST['rap_C' . $i]) && isset($_POST['rap_D' . $i]) && isset($_POST['rap_SoP' . $i]) && isset($_POST['rap_FR' . $i]) && isset($_POST['rap_FO' . $i])) {
 					if (is_numeric($_POST['rap_SS' . $i]) && is_numeric($_POST['rap_M' . $i]) && is_numeric($_POST['rap_C' . $i]) && is_numeric($_POST['rap_D' . $i]) && is_numeric($_POST['rap_SoP' . $i]) && is_numeric($_POST['rap_FR' . $i]) && is_numeric($_POST['rap_FO' . $i])) {
-						$request = "UPDATE " . TABLE_USER_BUILDING . " SET Sat_percentage = " . $_POST['rap_SS' . $i];
-						$request .= ", M_percentage = " . $_POST['rap_M' . $i] . ", C_percentage = " . $_POST['rap_C' . $i] . ", D_percentage = " . $_POST['rap_D' . $i];
+						$object_id = $planet_id_by_slot[$i];
+						$request = "UPDATE " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building"
+							. " INNER JOIN " . TABLE_USER_BUILDING . " object ON object.`id` = building.`astro_object_id`"
+							. " SET building.`Sat_percentage` = " . (int)$_POST['rap_SS' . $i];
+						$request .= ", M_percentage = " . $_POST['rap_M' . $i] . ", C_Percentage = " . $_POST['rap_C' . $i] . ", D_percentage = " . $_POST['rap_D' . $i];
 						$request .= ", CES_percentage = " . $_POST['rap_SoP' . $i] . ", CEF_percentage = " . $_POST['rap_FR' . $i] . ", FOR_percentage = " . $_POST['rap_FO' . $i];
-						$request .= " WHERE user_id = " . $user_data["user_id"] . " AND planet_id = " . $i;
+						$request .= " WHERE object.`player_id` = " . $player_id . " AND object.`id` = " . $object_id;
 						$db->sql_query($request);
 					}
 				}
@@ -120,19 +141,25 @@ if (isset($_POST['s_save']) || isset($_POST['techno_energie'])) {
 /*** Récupération des données  ***/
 $bati = array('', 'M', 'C', 'D', 'SoP', 'FR', 'SS', 'FO');
 
-$user_empire = user_get_empire($user_data["user_id"]);
-$user_building = $user_empire["building"];
 if ($user_empire["technology"]) $user_technology = $user_empire["technology"];
 else $user_technology = '0';
 
 // Pourcentages
 $planet = array("planet_id" => "", "M_percentage" => 0, "C_percentage" => 0, "D_percentage" => 0, "CES_percentage" => 100, "CEF_percentage" => 100, "Sat_percentage" => 100, "FOR_percentage" => 100);
-$quet = $db->sql_query("SELECT planet_id, M_percentage, C_percentage, D_percentage, CES_percentage, CEF_percentage, Sat_percentage, FOR_percentage FROM " . TABLE_USER_BUILDING . " WHERE user_id = " . $user_data["user_id"] . " AND planet_id < 199 ORDER BY planet_id");
+$quet = $db->sql_query("SELECT object.`id` AS planet_id, building.`M_percentage`,"
+	. " building.`C_Percentage` AS C_percentage, building.`D_percentage`, building.`CES_percentage`,"
+	. " building.`CEF_percentage`, building.`Sat_percentage`, building.`FOR_percentage`"
+	. " FROM " . TABLE_USER_BUILDING . " object"
+	. " INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = object.`id`"
+	. " WHERE object.`player_id` = " . $player_id . " AND object.`type` = 'planet' ORDER BY object.`id`");
 $user_percentage = array_fill($start, $nb_planet, $planet);
+$slot_by_planet_id = array_flip($planet_id_by_slot);
 while ($row = $db->sql_fetch_assoc($quet)) {
 	$arr = $row;
 	unset($arr["planet_id"]);
-	$user_percentage[$row["planet_id"]] = $arr;
+	if (isset($slot_by_planet_id[$row['planet_id']])) {
+		$user_percentage[$slot_by_planet_id[$row['planet_id']]] = $arr;
+	}
 }
 // ajout infos pour gestion js ...
 $officier = $user_data['off_commandant'] + $user_data['off_amiral'] + $user_data['off_ingenieur']
