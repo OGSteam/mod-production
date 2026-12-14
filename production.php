@@ -32,7 +32,7 @@ foreach ($planet_object_ids as $offset => $object_id) {
 $nb_planete_reel = count($planet_object_ids);
 $nb_planet = $start + $nb_planete_reel - 1;
 $composer = json_decode(file_get_contents(__DIR__ . '/composer.json'), true);
-$mod_version = $composer['extra']['ogspy']['version'];
+$mod_version = $composer['version'];
 $forum_link = "http://ogsteam.fr/";
 $creator_name = "<a href=mailto:jojolam44@hotmail.com>Jojo.lam44</a> &copy; 2006<br />";
 $modifier_name1 = "<a href=mailto:kalnightmare@free.fr>Kal Nightmare</a> &copy;2006";
