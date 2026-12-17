@@ -1,7 +1,6 @@
 {
     "name" : "ogsteam/mod-production",
     "description" : "OGSpy Module calculating the mineral production",
-    "version": "1.5.9",
     "type" : "ogspy-mod",
     "keywords" : [ "ogspy" ],
     "license" : "GPL-2.0-only",
@@ -14,20 +13,21 @@
         }
     ],
     "require" : {
-        "php" : ">=7.0.0",
-        "ogsteam/ogspy" : ">=3.3.7"
+        "php" : ">=8.3",
+        "ogsteam/ogspy" : ">=4.1.0"
     },
     "extra" : {
-            "install_script": "install.php",
-            "update_script": "update.php",
-            "uninstall_script": "uninstall.php",
-            "mod_title": "production",
-            "menu_title" : "Production",
-            "action_name" : "production",
-            "folder_name" : "production",
-            "action_file" : "production.php",
-            "active" : true,
-            "admin" : false
+        "ogspy": {
+            "title": "production",
+            "menu": "production",
+            "action": "production",
+            "root": "production",
+            "link": "production.php",
+            "active": true,
+            "admin_only": false,
+            "version": "1.6.0",
+            "requires_ogspy": "4.1.0"
+        }
     },
     "homepage" : "https://github.com/ogsteam/mod-production",
     "support": {
