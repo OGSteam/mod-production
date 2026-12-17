@@ -14,6 +14,14 @@ jobs:
       - uses: actions/checkout@v3.3.0
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: phpunit:12.5
+          coverage: xdebug
+      - name: Run tests with coverage
+        run: phpunit --configuration phpunit.xml --coverage-clover=coverage.xml
       - name: SonarCloud Scan
         uses: SonarSource/sonarcloud-github-action@master
         env:
