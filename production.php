@@ -7,29 +7,18 @@
  *	desc.			: Calcul de la production minière
  *	Authors		: Kal Nightmare & Scaler - http://ogsteam.fr
  *	created		: 10:30 08/11/2007
- *	modified	: 10:34 05/09/2009 
+ *	modified	: 10:34 05/09/2009
  ***************************************************************************/
 
 if (!defined('IN_SPYOGAME')) die("Hacking attempt");
 
 require_once("views/page_header.php");
+require_once __DIR__ . '/core/PlanetSlots.php';
 $start = 101;
 $player_id = (int)$user_data['player_id'];
 $user_empire = player_get_empire($player_id);
-$owned_buildings = array_filter(
-	$user_empire['building'],
-	static fn(array $object): bool => ($object['type'] ?? null) === 'planet'
-);
-$planet_object_ids = array_keys($owned_buildings);
-$planet_id_by_slot = [];
-$user_building = [];
-foreach ($planet_object_ids as $offset => $object_id) {
-	$slot = $start + $offset;
-	$planet_id_by_slot[$slot] = (int)$object_id;
-	$user_building[$slot] = $owned_buildings[$object_id];
-	$user_building[$slot]['planet_name'] = $owned_buildings[$object_id]['name'];
-}
-$nb_planete_reel = count($planet_object_ids);
+[$user_building, $planet_id_by_slot] = productionPlanetSlots($user_empire['building'], $start);
+$nb_planete_reel = count($planet_id_by_slot);
 $nb_planet = $start + $nb_planete_reel - 1;
 $composer = json_decode(file_get_contents(__DIR__ . '/composer.json'), true);
 $mod_version = $composer['version'];
