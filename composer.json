@@ -1,5 +1,6 @@
 {
     "name" : "ogsteam/mod-production",
+    "version" : "1.6.0",
     "description" : "OGSpy Module calculating the mineral production",
     "type" : "ogspy-mod",
     "keywords" : [ "ogspy" ],
@@ -25,7 +26,6 @@
             "link": "production.php",
             "active": true,
             "admin_only": false,
-            "version": "1.6.0",
             "requires_ogspy": "4.1.0"
         }
     },
